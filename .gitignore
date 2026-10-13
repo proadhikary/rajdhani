@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.netlify
+.DS_Store
+*.tsbuildinfo
+supabase.txt
+TEST_LOGINS.md
