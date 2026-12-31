@@ -125,8 +125,8 @@ export default function TV() {
         </div>
       </header>
 
-      {/* Boards */}
-      <div className="grid gap-3 px-4 pb-3 tv:min-h-0 tv:flex-1 tv:grid-cols-[1.15fr_1fr] tv:gap-[1.5vw] tv:px-[2.5vw] tv:pb-[1.5vh]">
+      {/* Boards: Ready is on the right on the TV, and on top on phones */}
+      <div className="grid gap-3 px-4 pb-3 tv:min-h-0 tv:flex-1 tv:grid-cols-[1fr_1.15fr] tv:gap-[1.5vw] tv:px-[2.5vw] tv:pb-[1.5vh]">
         <Board title="Ready" subtitle="Please collect" tone="ready" orders={ready} highlight={calling} />
         <Board title="Preparing" subtitle="Being cooked" tone="prep" orders={preparing} />
       </div>
@@ -192,7 +192,7 @@ function Board({ title, subtitle, tone, orders, highlight }: {
   const n = orders.length
   const isReady = tone === 'ready'
   return (
-    <section className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border-2 tv:rounded-[1.2vw] ${isReady ? 'border-ready/60 bg-ready/[0.07]' : 'border-prep/50 bg-prep/[0.06]'}`}>
+    <section className={`${isReady ? 'tv:order-last' : ''} flex min-h-0 flex-col overflow-hidden rounded-2xl border-2 tv:rounded-[1.2vw] ${isReady ? 'border-ready/60 bg-ready/[0.07]' : 'border-prep/50 bg-prep/[0.06]'}`}>
       <div className={`flex items-baseline justify-between px-4 py-2 tv:px-[1.5vw] tv:py-[1vh] ${isReady ? 'bg-ready text-black' : 'bg-prep text-black'}`}>
         <h2 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide tv:text-[3.2vw]">{title}</h2>
         <span className="text-xs font-semibold uppercase tracking-widest opacity-75 tv:text-[1.3vw]">{subtitle}</span>
