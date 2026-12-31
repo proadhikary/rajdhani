@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { ExternalLink, Moon, Printer } from 'lucide-react'
+import { ExternalLink, Printer, RotateCcw } from 'lucide-react'
 import { useLiveOrders } from '../../lib/hooks'
 import { supabase } from '../../lib/supabase'
-import { todayIST } from '../../lib/time'
 import { useToast } from '../../components/Toast'
 import { Modal } from '../../components/Modal'
 import { computeStats, fmtSecs } from './stats'
@@ -12,17 +11,15 @@ export default function Overview() {
   const { orders, refetch } = useLiveOrders()
   const toast = useToast()
   const [confirm, setConfirm] = useState(false)
-  const today = todayIST()
-  const todays = useMemo(() => orders.filter((o) => o.business_date === today), [orders, today])
-  const s = useMemo(() => computeStats(todays), [todays])
+  const s = useMemo(() => computeStats(orders), [orders])
   const trackUrl = `${window.location.origin}/track`
 
-  const closeDay = async () => {
-    const { data, error } = await supabase.rpc('close_day')
+  const startNewDay = async () => {
+    const { data, error } = await supabase.rpc('start_new_day')
     setConfirm(false)
     if (error) toast({ tone: 'error', text: error.message })
     else {
-      toast({ tone: 'ok', text: `Day closed — ${data ?? 0} live order(s) cleared` })
+      toast({ tone: 'ok', text: `New day started: ${data ?? 0} open order(s) closed, numbers start from 1` })
       refetch()
     }
   }
@@ -57,7 +54,7 @@ export default function Overview() {
           <a href="/status" target="_blank" rel="noreferrer" className="btn-ghost justify-start"><ExternalLink size={16} /> Open TV display</a>
           <a href="/track" target="_blank" rel="noreferrer" className="btn-ghost justify-start"><ExternalLink size={16} /> Open customer tracking page</a>
           <button className="btn-ghost justify-start" onClick={() => window.open(`/qr`, '_blank')}><Printer size={16} /> Print QR poster</button>
-          <button className="btn-danger justify-start" onClick={() => setConfirm(true)}><Moon size={16} /> Close day (clear all live orders)</button>
+          <button className="btn-danger justify-start" onClick={() => setConfirm(true)}><RotateCcw size={16} /> Start new day (numbers from 1)</button>
           <div className="mt-auto flex items-center gap-3 rounded-xl bg-bg/50 p-3">
             <div className="rounded-lg bg-white p-1.5"><QRCodeSVG value={trackUrl} size={72} /></div>
             <div className="min-w-0 text-xs text-muted">Customers scan this to track their order<br /><span className="break-all text-ink">{trackUrl}</span></div>
@@ -65,11 +62,11 @@ export default function Overview() {
         </div>
       </div>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title="Close the day?">
-        <p className="mb-4 text-sm text-muted">All orders still in Queue, Preparing or Ready will be marked as served and disappear from the TV. Use this at closing time.</p>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title="Start a new day now?">
+        <p className="mb-4 text-sm text-muted">All orders still in Queue, Preparing or Ready will be marked as served and disappear from every screen. The cashier's numbers start again from 1. Today's orders stay in History. This also happens automatically every day at the time set in Settings.</p>
         <div className="flex gap-2">
-          <button className="btn-ghost flex-1" onClick={() => setConfirm(false)}>Keep open</button>
-          <button className="btn-primary flex-1" onClick={closeDay}>Close day</button>
+          <button className="btn-ghost flex-1" onClick={() => setConfirm(false)}>Cancel</button>
+          <button className="btn-primary flex-1" onClick={startNewDay}>Start new day</button>
         </div>
       </Modal>
     </div>

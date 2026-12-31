@@ -9,7 +9,7 @@ Live order-status system for Rajdhani (Chatkare Food, IIT Delhi). Works alongsid
 | Food Handler | `/handler` | **Queue** → tap after giving the token to the kitchen → **Preparing** → tap when the food is ready → **Ready** (the TV chimes and reads the number aloud) → tap after handing the food over → **Served**. 📣 calls the number again. Long-press any number for undo or cancel. |
 | TV display | `/status` | Shows Ready / Preparing, ads, a scrolling message and the QR code. **Click once** after opening it to turn on sound (browsers block audio until you do). |
 | Customer tracking | `/track` | Customers scan the QR code, enter their number, and their phone vibrates and rings when the order is ready. |
-| Admin | `/admin` | Stats, order history and CSV export, staff, TV ads, settings, close day. Admins can also open Cashier and Handler. |
+| Admin | `/admin` | Stats, order history and CSV export, staff, TV ads, settings, start new day. Admins can also open Cashier and Handler. |
 | QR poster | `/qr` | Printable poster with the QR code |
 
 ## How it works
@@ -20,15 +20,21 @@ Live order-status system for Rajdhani (Chatkare Food, IIT Delhi). Works alongsid
   - `netlify/functions/staff.mts` → `/api/staff` creates and manages staff accounts (Supabase secret key).
   - `netlify/functions/announce.mts` → `/api/announce` turns announcements into speech with **Sarvam AI** (`bulbul:v4-flash`, speaker `ritu_hi_ads_informal`). Each call is spoken first in **Indian English (`en-IN`)**, then in **Hindi (`hi-IN`)**, so the number is read in the matching language each time. The text always comes from the saved message, so the public URL can't be made to say anything else. Each order number's clip is cached at Netlify's edge, so Sarvam is called only once per number until the voice settings change. While an order is being prepared, the TV downloads its clip in advance so the call plays instantly. If Sarvam fails, the TV uses the browser's built-in voice.
 - Row Level Security: the public (TV and phones) can only **read** orders from the last 16 hours. Only signed-in staff can change orders, and only admins can change settings, ads and staff.
-- The same order number can't be live twice. If yesterday's order with the same number was left open, it closes itself after 8 hours.
+- **Daily reset:** Petpooja numbers restart every day, and so does this app. A new business day starts at **3 AM IST** (change it in **Admin → Settings → New day starts at**). From then on, the screens show only the new day's orders, the cashier's quick buttons start again from **1**, and any order still open from the day before is closed automatically, so its number is free again. An admin can also reset at any time with **Admin → Overview → Start new day**.
+- The same order number can't be live twice within a day.
 
 ## Setup (one time)
 
 ### 1. Database
 Open the Supabase dashboard → **SQL Editor** → **New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. It's safe to run again.
 
-### 1b. Voice settings migration
-Also run [`supabase/migrations/002_sarvam_voice.sql`](supabase/migrations/002_sarvam_voice.sql). This adds the Sarvam voice settings. New installs that run the latest `schema.sql` don't need it.
+### 1b. Migrations (existing installs)
+If you ran an older `schema.sql`, also run these in order. New installs that run the latest `schema.sql` don't need them.
+- [`002_sarvam_voice.sql`](supabase/migrations/002_sarvam_voice.sql): Sarvam voice settings.
+- [`003_daily_reset.sql`](supabase/migrations/003_daily_reset.sql): daily reset of order numbers.
+- [`004_manual_reset.sql`](supabase/migrations/004_manual_reset.sql): reset at 3 AM, and the admin's **Start new day** button.
+- [`005_rename_ads_to_promos.sql`](supabase/migrations/005_rename_ads_to_promos.sql): renames the `ads` table and bucket to `promos`, because ad blockers block URLs containing `/ads`.
+- [`006_fullscreen_ads.sql`](supabase/migrations/006_fullscreen_ads.sql): ad start/end times and full-screen ads.
 
 ### 2. Secret keys
 Supabase → **Project Settings → API Keys** → copy the **Secret key** (`sb_secret_…`).

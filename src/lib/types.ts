@@ -44,6 +44,8 @@ export interface Settings {
   sarvam_speaker_hi: string
   sarvam_model: string
   sarvam_pace: number
+  day_reset_hour: number
+  day_started_at: string | null
   updated_at: string
 }
 
@@ -56,6 +58,14 @@ export interface Ad {
   duration_s: number
   sort: number
   active: boolean
+  starts_at: string | null
+  ends_at: string | null
+  /** Cover the whole TV every N minutes; 0 = never. */
+  fullscreen_every_min: number
+  /** Changes when an admin presses "Show full screen now". */
+  fullscreen_at: string | null
+  /** Also shown in the small rotating slot. */
+  in_rotation: boolean
   created_at: string
 }
 
@@ -71,13 +81,15 @@ export const DEFAULT_SETTINGS: Settings = {
   announce_lang: 'en-IN',
   announce_repeat: 1,
   ready_display_minutes: 20,
-  quick_buttons: 6,
+  quick_buttons: 8,
   voice_engine: 'sarvam',
   announce_hindi: true,
   announce_template_hi: 'ऑर्डर नंबर {n}, आपका ऑर्डर तैयार है। कृपया काउंटर से ले लें।',
   sarvam_speaker_en: 'ritu_hi_ads_informal',
   sarvam_speaker_hi: 'ritu_hi_ads_informal',
   sarvam_model: 'bulbul:v4-flash',
+  day_reset_hour: 3,
+  day_started_at: null,
   sarvam_pace: 1,
   updated_at: '',
 }

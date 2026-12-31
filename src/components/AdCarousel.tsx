@@ -21,8 +21,8 @@ export function AdCarousel({ ads, tagline }: { ads: Ad[]; tagline: string }) {
     return (
       <div className="relative flex h-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,rgb(227_38_47/0.35),transparent_70%)]">
         <div className="text-center">
-          <Logo className="mx-auto h-[13vh] w-auto" />
-          <div className="mt-[1vh] text-[1.6vw] font-semibold uppercase tracking-[0.3em] text-brand-2">{tagline}</div>
+          <Logo className="mx-auto h-16 w-auto tv:h-[13vh]" />
+          <div className="mt-2 text-xs font-semibold uppercase tracking-[0.3em] tv:mt-[1vh] tv:text-[1.6vw] text-brand-2">{tagline}</div>
         </div>
       </div>
     )
@@ -30,30 +30,64 @@ export function AdCarousel({ ads, tagline }: { ads: Ad[]; tagline: string }) {
 
   return (
     <div key={ad.id} className="anim-up relative h-full w-full overflow-hidden bg-black">
-      {ad.kind === 'image' && ad.media_url && <img src={ad.media_url} alt={ad.title} className="h-full w-full object-cover" />}
-      {ad.kind === 'video' && ad.media_url && (youtubeId(ad.media_url) ? (
-        <YouTubeAd videoId={youtubeId(ad.media_url)!} loop={ads.length === 1} onDone={next} />
-      ) : (
-        <video src={ad.media_url} className="h-full w-full object-contain" autoPlay muted playsInline loop={ads.length === 1} onEnded={next} onError={next} />
-      ))}
-      {ad.kind === 'text' && (
-        <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-brand via-red-800 to-bg px-[4vw] text-center">
-          <div className="font-display text-[4.5vw] font-extrabold uppercase leading-none text-brand-2 drop-shadow">{ad.title}</div>
-          {ad.body && <div className="mt-[1.5vh] max-w-[70vw] text-[1.7vw] font-medium text-white/90">{ad.body}</div>}
-        </div>
-      )}
-      {ad.kind === 'image' && ad.title && (
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-[2vw] pb-[1.5vh] pt-[6vh]">
-          <div className="font-display text-[2.6vw] font-bold uppercase leading-none text-white">{ad.title}</div>
-          {ad.body && <div className="text-[1.2vw] text-white/80">{ad.body}</div>}
-        </div>
-      )}
+      <AdMedia ad={ad} loop={ads.length === 1} onDone={next} />
       {ads.length > 1 && (
-        <div className="absolute right-[1vw] top-[1vh] flex gap-[0.4vw]">
-          {ads.map((a, j) => <span key={a.id} className={`h-[0.6vh] rounded-full transition-all ${j === i % ads.length ? 'w-[2vw] bg-white' : 'w-[0.6vw] bg-white/40'}`} />)}
+        <div className="absolute right-2 top-2 flex gap-1 tv:right-[1vw] tv:top-[1vh] tv:gap-[0.4vw]">
+          {ads.map((a, j) => <span key={a.id} className={`h-1 rounded-full tv:h-[0.6vh] transition-all ${j === i % ads.length ? 'w-5 bg-white tv:w-[2vw]' : 'w-1.5 bg-white/40 tv:w-[0.6vw]'}`} />)}
         </div>
       )}
     </div>
+  )
+}
+
+/** Covers the whole TV. Ready numbers stay visible in a strip at the bottom. */
+export function FullscreenAd({ ad, ready, onDone }: { ad: Ad; ready: number[]; onDone: () => void }) {
+  return (
+    <div className="anim-up fixed inset-0 z-[15] flex flex-col bg-black">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <AdMedia ad={ad} full loop={false} onDone={onDone} />
+      </div>
+      {ready.length > 0 && (
+        <div className="flex h-[10vh] shrink-0 items-center gap-[1.5vw] overflow-hidden bg-ready px-[2vw] text-black">
+          <span className="font-display text-[2.6vw] font-extrabold uppercase">Ready</span>
+          {ready.map((n) => <span key={n} className="num shrink-0 rounded-[0.6vw] bg-black/85 px-[1.2vw] text-[2.8vw] font-bold leading-[1.3] text-white">{n}</span>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AdMedia({ ad, full = false, loop, onDone }: { ad: Ad; full?: boolean; loop: boolean; onDone: () => void }) {
+  const yt = ad.kind === 'video' ? youtubeId(ad.media_url) : null
+  return (
+    <>
+      {ad.kind === 'image' && ad.media_url && (full ? (
+        // Never crop an offer: show the whole image over a blurred copy of itself.
+        <>
+          <img src={ad.media_url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+          <img src={ad.media_url} alt={ad.title} className="relative h-full w-full object-contain" onError={onDone} />
+        </>
+      ) : (
+        <img src={ad.media_url} alt={ad.title} className="h-full w-full object-cover" />
+      ))}
+      {ad.kind === 'video' && ad.media_url && (yt ? (
+        <YouTubeAd videoId={yt} loop={loop} onDone={onDone} />
+      ) : (
+        <video src={ad.media_url} className="h-full w-full object-contain" autoPlay muted playsInline loop={loop} onEnded={onDone} onError={onDone} />
+      ))}
+      {ad.kind === 'text' && (
+        <div className="flex h-full flex-col items-center justify-center bg-gradient-to-br from-brand via-red-800 to-bg px-4 text-center tv:px-[4vw]">
+          <div className={`font-display text-4xl font-extrabold ${full ? 'tv:text-[10vw]' : 'tv:text-[4.5vw]'} uppercase leading-none text-brand-2 drop-shadow`}>{ad.title}</div>
+          {ad.body && <div className={`mt-2 text-sm font-medium ${full ? 'tv:mt-[4vh] tv:max-w-[80vw] tv:text-[3.4vw]' : 'tv:mt-[1.5vh] tv:max-w-[70vw] tv:text-[1.7vw]'} text-white/90`}>{ad.body}</div>}
+        </div>
+      )}
+      {ad.kind === 'image' && ad.title && (
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-2 pt-8 tv:px-[2vw] tv:pb-[1.5vh] tv:pt-[6vh]">
+          <div className={`font-display text-xl font-bold uppercase ${full ? 'tv:text-[5vw]' : 'tv:text-[2.6vw]'} leading-none text-white`}>{ad.title}</div>
+          {ad.body && <div className={`text-xs text-white/80 ${full ? 'tv:text-[2.2vw]' : 'tv:text-[1.2vw]'}`}>{ad.body}</div>}
+        </div>
+      )}
+    </>
   )
 }
 

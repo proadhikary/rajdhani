@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { DEFAULT_SETTINGS, type Ad, type Order, type Settings } from './types'
+import { businessDayStart } from './time'
 
 export type ConnState = 'connecting' | 'live' | 'offline'
 
@@ -11,11 +12,16 @@ let channelSeq = 0
 const uniqueName = (base: string) => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 7)}`
 
 /**
- * Live view of today's orders (all live orders + anything from the last 16h),
- * kept in sync through Supabase Realtime with a periodic safety refetch.
+ * Live view of the current business day's orders, kept in sync through
+ * Supabase Realtime with a periodic safety refetch. When the day resets
+ * (settings.day_reset_hour), earlier orders drop off every screen.
  */
 export function useLiveOrders() {
-  const [orders, setOrders] = useState<Order[]>([])
+  const [all, setOrders] = useState<Order[]>([])
+  const { day_reset_hour, day_started_at } = useSettings()
+  // The day starts at the scheduled reset, or when an admin last reset by hand, whichever is later.
+  const dayStart = Math.max(businessDayStart(day_reset_hour, useNow(60_000)), day_started_at ? Date.parse(day_started_at) : 0)
+  const orders = useMemo(() => all.filter((o) => new Date(o.created_at).getTime() >= dayStart), [all, dayStart])
   const [loaded, setLoaded] = useState(false)
   const [conn, setConn] = useState<ConnState>('connecting')
 
@@ -64,6 +70,7 @@ export function useLiveOrders() {
         })
     }
     subscribe()
+    refetch() // don't wait for realtime to connect before showing the board
 
     const onVisible = () => document.visibilityState === 'visible' && refetch()
     const onOnline = () => {
@@ -86,7 +93,7 @@ export function useLiveOrders() {
     }
   }, [refetch])
 
-  return { orders, setOrders, loaded, conn, refetch }
+  return { orders, setOrders, loaded, conn, refetch, dayStart }
 }
 
 /** Orders grouped by status. Queue/preparing oldest first, ready newest first. */
@@ -138,9 +145,9 @@ export function useSettings() {
 
 export function useAds(includeInactive = false) {
   return useRealtimeTable<Ad[]>(
-    'ads',
+    'promos',
     async () => {
-      let q = supabase.from('ads').select('*').order('sort').order('id')
+      let q = supabase.from('promos').select('*').order('sort').order('id')
       if (!includeInactive) q = q.eq('active', true)
       const { data } = await q
       return (data ?? []) as Ad[]

@@ -12,6 +12,15 @@ export const fmtDuration = (fromIso: string | null, toIso: string | null) => {
 export const fmtTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'
 
-/** Today's date in IST as YYYY-MM-DD. */
-export const todayIST = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+const IST_MS = 330 * 60_000
+const DAY_MS = 86_400_000
+
+/** When the current business day began (ms). A new day starts at `resetHour` IST. */
+export const businessDayStart = (resetHour: number, now = Date.now()) => {
+  const shifted = now + IST_MS - resetHour * 3600_000
+  return shifted - (shifted % DAY_MS) - IST_MS + resetHour * 3600_000
+}
+
+/** The current business day as YYYY-MM-DD (matches orders.business_date). */
+export const businessDate = (resetHour: number, now = Date.now()) =>
+  new Date(businessDayStart(resetHour, now) + IST_MS).toISOString().slice(0, 10)

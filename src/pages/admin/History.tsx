@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { STATUS_LABEL } from '../../lib/orders'
-import { fmtDuration, fmtTime, todayIST } from '../../lib/time'
+import { businessDate, fmtDuration, fmtTime } from '../../lib/time'
+import { useSettings } from '../../lib/hooks'
 import type { Order, OrderStatus } from '../../lib/types'
 import { OrderSheet } from '../../components/OrderSheet'
 import { useMove } from '../../components/useMove'
@@ -17,7 +18,8 @@ const BADGE: Record<OrderStatus, string> = {
 }
 
 export default function HistoryTab() {
-  const [date, setDate] = useState(todayIST())
+  const today = businessDate(useSettings().day_reset_hour)
+  const [date, setDate] = useState(today)
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -54,7 +56,7 @@ export default function HistoryTab() {
   return (
     <div className="space-y-3">
       <div className="card flex flex-wrap items-center gap-2 p-3">
-        <input type="date" className="field w-auto py-2" value={date} max={todayIST()} onChange={(e) => setDate(e.target.value)} />
+        <input type="date" className="field w-auto py-2" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
         <select className="field w-auto py-2" value={filter} onChange={(e) => setFilter(e.target.value as OrderStatus | 'all')}>
           <option value="all">All statuses</option>
           {(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}

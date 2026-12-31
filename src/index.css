@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Large landscape screens (the TV). Below this, /status uses a stacked phone layout. */
+@custom-variant tv (@media (min-width: 48rem) and (orientation: landscape));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Inter", ui-sans-serif, sans-serif;

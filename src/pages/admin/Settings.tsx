@@ -7,6 +7,7 @@ import type { Settings } from '../../lib/types'
 import { useToast } from '../../components/Toast'
 
 const SARVAM_SPEAKERS = ['ritu_hi_ads_informal', 'shubh_enhi_ads', 'shubh_hi_devotional']
+const fmtHour = (h: number) => (h === 0 ? '12:00 midnight' : h === 12 ? '12:00 noon' : `${h % 12}:00 ${h < 12 ? 'AM' : 'PM'}`)
 const MSG_HINT = '{n} = the order number · {digits} = digit by digit (one zero three)'
 
 export default function SettingsTab() {
@@ -21,7 +22,7 @@ export default function SettingsTab() {
   const save = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    const { id: _id, updated_at: _u, ...rest } = s
+    const { id: _id, updated_at: _u, day_started_at: _d, ...rest } = s
     const { error } = await supabase.from('settings').update({ ...rest, updated_at: new Date().toISOString() }).eq('id', 1)
     setBusy(false)
     toast(error ? { tone: 'error', text: error.message } : { tone: 'ok', text: 'Settings saved — screens update instantly' })
@@ -69,6 +70,11 @@ export default function SettingsTab() {
         </Field>
         <Field label="Cashier quick buttons (+1, +2 …)">
           <input type="number" min={2} max={12} className="field" value={s.quick_buttons} onChange={(e) => set('quick_buttons', Number(e.target.value))} />
+        </Field>
+        <Field label="New day starts at" hint="Order numbers start again from 1. Orders still open from the day before are closed automatically. To reset at any other time, use Overview → Start new day.">
+          <select className="field" value={s.day_reset_hour} onChange={(e) => set('day_reset_hour', Number(e.target.value))}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{fmtHour(h)}</option>)}
+          </select>
         </Field>
       </Section>
 
